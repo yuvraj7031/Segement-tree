@@ -1,0 +1,131 @@
+import java.util.*;
+public class SegTreeMaxEleInRange {
+    static int a[]=new int [100005];
+    static int seg[]=new int [4*100005];
+    static int lazy[]=new int[4*100005];
+
+     //Range Maximum Query(RMXQ)
+    private static  void build(int ind ,int low,int high){
+        if(low==high){
+            seg[ind]=a[low];
+            return;
+        }
+        int mid=(low+high)>>1;
+        build(2*ind+1,low,mid);//left
+        build(2*ind+2,mid+1,high);//right
+
+        seg[ind]=Math.max(seg[2*ind+1],seg[2*ind+2]);//backtrack
+
+    }
+    private static int query(int ind,int low,int high,int left,int right){
+        //now here we have to check if it complete lies
+        //does not lies
+        //or overlaps(partialy or compleetely)
+
+        //1-- compelete lies
+        int mid=(low+high)>>1;
+        if(low>=left && high<=right){
+            return seg[ind];
+        }
+        if(high<left || low>right)return Integer.MIN_VALUE;
+
+        int leftside=query(2*ind+1,low,mid,left,right);
+        int rightside=query(2*ind+2,mid+1,high,left,right);
+
+        return Math.max(leftside,rightside);
+
+
+    }
+    private static void pointUpdate(int ind,int low,int high,int node,int val){
+        //want to change node(koisabhiIndex) to node+=val;
+        //O(n)-->O(logn)
+        if(low==high){
+            seg[ind]+=val;
+
+        }
+        else{
+            int mid=(low+high)>>1;
+            if(node<=mid && node>=low)pointUpdate(2*ind+1, low, mid, node, val);
+            else pointUpdate(2*ind+2, mid+1, high, node, val);
+
+           seg[ind]=seg[2*ind+1]+seg[2*ind+2];//backtrack
+        }
+         
+
+
+    }
+    
+    private void updateRange(int ind,int low,int high,int left,int right,int val){
+        //LAZY propagation
+        if(lazy[ind]!=0){
+            seg[ind]+=(high-low+1)*lazy[ind];
+            if(low!=high){
+                lazy[2*ind+1]+=lazy[ind];
+                lazy[2*ind+2]+=lazy[ind];
+            }
+            lazy[ind]=0;
+
+        }
+        //out of range case
+        if(right<low || left>high || left>high)return;
+
+        //complety inside case
+        if(low>=left && high<=right){
+            seg[ind]+=(high-low+1)*val;
+            if(low!=high){
+                lazy[2*ind+1]+=val;
+                lazy[2*ind+2]+=val;
+
+            }
+            return ;
+        }
+        int mid=(low+high)>>1;
+        updateRange(2*ind+1,low,mid,left,right,val);
+        updateRange(2*ind+2,mid+1,high,left,right,val);
+        seg[ind]=seg[2*ind+1]+seg[2*ind+2];//backtrack
+
+    }
+    private int querySumLazy(int ind,int low,int high,int left,int right,int val){
+        //LAZY propagation
+        if(lazy[ind]!=0){
+            seg[ind]+=(high-low+1)*lazy[ind];
+            if(low!=high){
+                lazy[2*ind+1]+=lazy[ind];
+                lazy[2*ind+2]+=lazy[ind];
+            }
+            lazy[ind]=0;
+
+        }
+        //out of range case
+        if(right<low || left>high || left>high)return 0;
+
+        //complety inside case
+        if(low>=left && high<=right){
+            
+            return seg[ind];
+        }
+        int mid=(low+high)>>1;
+        return querySumLazy(2*ind+1,low,mid,left,right,val)+
+        querySumLazy(2*ind+2,mid+1,high,left,right,val);
+        
+    }
+    public static void main(String[] args) {
+        Scanner sc=new Scanner(System.in);
+        int n=sc.nextInt();
+        for(int i=0;i<n;i++)a[i]=sc.nextInt();
+
+        //building seg tree ,starting from root
+        build(0,0,n-1);//ind low high
+
+        int query=sc.nextInt();
+
+        while(query-->0){
+            int left=sc.nextInt();
+            int right=sc.nextInt();
+             System.out.println(query(0, 0, n-1, left, right));
+
+        }
+
+
+    }
+}
